@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Nikola Rangelov">
+    <title>Advokat Chatbox Robot</title>
+    <style>
+        /* Chatbox Styles */
+        .chatbox-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .chatbox-button {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            border: none;
+            outline: none;
+        }
+
+        .chatbox-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .chatbox-button svg {
+            width: 28px;
+            height: 28px;
+            fill: white;
+        }
+
+        .chatbox-window {
+            position: absolute;
+            bottom: 80px;
+            right: 0;
+            width: 350px;
+            height: 500px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .chatbox-window.active {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .chatbox-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .chatbox-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .chatbox-header p {
+            margin: 5px 0 0 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background-color 0.2s;
+        }
+
+        .close-btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .chatbox-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        .message.bot {
+            text-align: left;
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message.bot .message-bubble {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .predefined-questions {
+            padding: 0 20px 10px;
+            background-color: #f8f9fa;
+        }
+
+        .question-btn {
+            display: block;
+            width: 100%;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            color: #555;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        .question-btn:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .chatbox-input {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .send-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        .fade-out {
+            opacity: 0 !important;
+            transform: translateY(20px) !important;
+            transition: all 0.5s ease !important;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 480px) {
+            .chatbox-window {
+                width: 300px;
+                height: 450px;
+            }
+            
+            .chatbox-container {
+                bottom: 15px;
+                right: 15px;
+            }
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: none;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 18px;
+            margin-bottom: 15px;
+        }
+
+        .typing-indicator.active {
+            display: block;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #999;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.4;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Chatbox Container -->
+    <div class="chatbox-container" id="chatbox-container">
+        <!-- Chatbox Window -->
+        <div class="chatbox-window" id="chatbox-window">
+            <!-- Header -->
+            <div class="chatbox-header">
+                <button class="close-btn" id="close-btn">&times;</button>
+                <h3>Advokat Assistant</h3>
+                <p>Kako vam mogu pomoći?</p>
+            </div>
+
+            <!-- Messages Area -->
+            <div class="chatbox-messages" id="chatbox-messages">
+                <div class="message bot">
+                    <div class="message-bubble">
+                        Dobrodošli! Ja sam vaš virtuelni advokat. Možete mi postaviti pitanje ili izabrati neko od predefinisanih pitanja ispod.
+                    </div>
+                </div>
+                
+                <!-- Typing indicator -->
+                <div class="typing-indicator" id="typing-indicator">
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Predefined Questions -->
+            <div class="predefined-questions">
+                <button class="question-btn" data-question="razvod">Kako se sprovodi postupak razvoda braka?</button>
+                <button class="question-btn" data-question="nasledstvo">Šta treba da znam o naslednom pravu?</button>
+                <button class="question-btn" data-question="ugovor">Kakvi su uslovi za valjan ugovor?</button>
+            </div>
+
+            <!-- Input Area -->
+            <div class="chatbox-input">
+                <div class="input-container">
+                    <input type="text" class="input-field" id="user-input" placeholder="Unesite vaše pitanje...">
+                    <button class="send-btn" id="send-btn">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chatbox Button -->
+        <button class="chatbox-button" id="chatbox-button">
+            <svg viewBox="0 0 24 24">
+                <path d="M12,3C17.5,3 22,6.58 22,11C22,15.42 17.5,19 12,19C10.76,19 9.57,18.82 8.47,18.5C5.55,21 2,21 2,21C4.33,18.67 4.7,17.1 4.75,16.5C3.05,15.07 2,13.13 2,11C2,6.58 6.5,3 12,3Z"/>
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        // Chatbox functionality
+        const chatboxContainer = document.getElementById('chatbox-container');
+        const chatboxWindow = document.getElementById('chatbox-window');
+        const chatboxButton = document.getElementById('chatbox-button');
+        const closeBtn = document.getElementById('close-btn');
+        const messagesArea = document.getElementById('chatbox-messages');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const questionBtns = document.querySelectorAll('.question-btn');
+
+        let isOpen = false;
+        let lastScrollY = window.scrollY;
+
+        // Predefined responses
+        const responses = {
+            razvod: {
+                keywords: ['razvod', 'brak', 'rastava', 'supružnik', 'divorce'],
+                answer: 'Postupak razvoda braka se pokreće tužbom nadležnom sudu. Potrebno je da dostavite: venčani list, dokaz o prebivalištu, i dokumente o deci ako ih imate. Postupak može biti sporazuman ili sporan, u zavisnosti od toga da li se supružnici slažu oko uslova razvoda.'
+            },
+            nasledstvo: {
+                keywords: ['nasledstvo', 'nasleđe', 'testament', 'zaveštanje', 'naslednik', 'inheritance'],
+                answer: 'Nasledno pravo u Srbiji razlikuje zakonsko i testamentarno nasleđivanje. Zakonski naslednici su supružnik, deca, roditelji. Važno je da znate da postoji nužni deo nasledstva koji se ne može oduzeti određenim naslednicima. Za detaljnije informacije preporučujem konsultaciju sa advokatom.'
+            },
+            ugovor: {
+                keywords: ['ugovor', 'sporazum', 'contract', 'potpis', 'saglasnost'],
+                answer: 'Valjan ugovor mora da sadrži: saglasne izjave volje ugovornih strana, određen ili odrediv predmet, zakonit uzrok. Ugovor može biti zaključen u pismenoj ili usmenoj formi, mada je za određene ugovore propisana pisana forma. Preporučujem pažljivo čitanje pre potpisivanja.'
+            },
+            default: 'Hvala na vašem pitanju. Za detaljno pravno savetovanje preporučujem da zakažete konsultaciju sa advokatom. Možete izabrati neko od predefinisanih pitanja ili postaviti konkretno pitanje vezano za pravnu materiju.'
+        };
+
+        // Initialize chatbox - auto open on page load
+        function initChatbox() {
+            setTimeout(() => {
+                openChatbox();
+            }, 1000); // Open after 1 second
+        }
+
+        // Open chatbox
+        function openChatbox() {
+            if (!isOpen) {
+                chatboxWindow.classList.add('active');
+                isOpen = true;
+                scrollToBottom();
+            }
+        }
+
+        // Close chatbox
+        function closeChatbox() {
+            if (isOpen) {
+                chatboxWindow.classList.remove('active');
+                isOpen = false;
+            }
+        }
+
+        // Close with fade out animation
+        function closeChatboxWithFade() {
+            if (isOpen) {
+                chatboxWindow.classList.add('fade-out');
+                setTimeout(() => {
+                    chatboxWindow.classList.remove('active', 'fade-out');
+                    isOpen = false;
+                }, 500);
+            }
+        }
+
+        // Add message to chat
+        function addMessage(text, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'message-bubble';
+            bubbleDiv.textContent = text;
+            
+            messageDiv.appendChild(bubbleDiv);
+            messagesArea.insertBefore(messageDiv, typingIndicator);
+            
+            scrollToBottom();
+        }
+
+        // Show typing indicator
+        function showTyping() {
+            typingIndicator.classList.add('active');
+            scrollToBottom();
+        }
+
+        // Hide typing indicator
+        function hideTyping() {
+            typingIndicator.classList.remove('active');
+        }
+
+        // Get bot response
+        function getBotResponse(userMessage) {
+            const lowerMessage = userMessage.toLowerCase();
+            
+            for (const [key, response] of Object.entries(responses)) {
+                if (key !== 'default') {
+                    for (const keyword of response.keywords) {
+                        if (lowerMessage.includes(keyword)) {
+                            return response.answer;
+                        }
+                    }
+                }
+            }
+            
+            return responses.default;
+        }
+
+        // Handle user message
+        function handleUserMessage(message) {
+            if (message.trim() === '') return;
+            
+            // Add user message
+            addMessage(message, true);
+            
+            // Show typing indicator
+            showTyping();
+            
+            // Simulate bot thinking time
+            setTimeout(() => {
+                hideTyping();
+                const response = getBotResponse(message);
+                addMessage(response);
+            }, 1000 + Math.random() * 2000);
+            
+            // Clear input
+            userInput.value = '';
+        }
+
+        // Scroll to bottom of messages
+        function scrollToBottom() {
+            setTimeout(() => {
+                messagesArea.scrollTop = messagesArea.scrollHeight;
+            }, 100);
+        }
+
+        // Event Listeners
+        
+        // Button click to toggle chatbox
+        chatboxButton.addEventListener('click', () => {
+            if (isOpen) {
+                closeChatbox();
+            } else {
+                openChatbox();
+            }
+        });
+
+        // Hover to open chatbox
+        chatboxButton.addEventListener('mouseenter', () => {
+            if (!isOpen) {
+                openChatbox();
+            }
+        });
+
+        // Close button
+        closeBtn.addEventListener('click', closeChatbox);
+
+        // Send button
+        sendBtn.addEventListener('click', () => {
+            handleUserMessage(userInput.value);
+        });
+
+        // Enter key to send message
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleUserMessage(userInput.value);
+            }
+        });
+
+        // Predefined question buttons
+        questionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const question = btn.textContent;
+                handleUserMessage(question);
+            });
+        });
+
+        // Scroll detection for closing chatbox
+        window.addEventListener('scroll', () => {
+            const currentScrollY = window.scrollY;
+            
+            if (currentScrollY > lastScrollY && currentScrollY > 100) {
+                // Scrolling down
+                if (isOpen) {
+                    closeChatboxWithFade();
+                }
+            }
+            
+            lastScrollY = currentScrollY;
+        });
+
+        // Click outside to close
+        document.addEventListener('click', (e) => {
+            if (isOpen && !chatboxContainer.contains(e.target)) {
+                closeChatbox();
+            }
+        });
+
+        // Initialize on page load
+        window.addEventListener('load', initChatbox);
+
+        // Prevent chatbox from closing when clicking inside it
+        chatboxWindow.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+    </script>
+</body>
+</html>
